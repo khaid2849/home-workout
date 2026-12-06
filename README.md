@@ -83,7 +83,8 @@ Trong animation, tay/chân **đậm** là bên gần, **nhạt** là bên xa. C�
 | `js/exercises.js` | Animation (các tư thế chính) và lưu ý kỹ thuật của từng bài |
 | `js/figure.js` | Bộ vẽ hình người que và nội suy chuyển động |
 | `js/app.js` | Giao diện, hẹn giờ, lịch sử |
-| `css/style.css` | Giao diện (tự đổi sang nền tối theo cài đặt máy) |
+| `css/style.css` | Giao diện đen/trắng + xanh chanh `#ceff65` (tự đổi sang nền tối theo cài đặt máy). Màu chỉnh ở `:root` đầu file |
+| `fonts/` | Font Oswald (tiêu đề) và Be Vietnam Pro (nội dung), lưu sẵn để dùng không cần mạng (SIL OFL) |
 
 Ví dụ đổi Buổi A từ 3 lên 4 hiệp Bulgarian split squat, trong `js/program.js`:
 

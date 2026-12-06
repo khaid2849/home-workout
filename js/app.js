@@ -181,26 +181,32 @@
       ? `<div class="banner"><p>Bạn đang tập dở <b>Buổi ${cur.session}</b> (bài ${cur.idx + 1}/${PROGRAM[cur.session].items.length}).</p>
          <button class="btn small" data-act="discard">Huỷ</button><button class="btn small primary" data-act="resume">Tiếp tục</button></div>` : '';
 
+    const totalSets = sess.items.reduce((s, x) => s + x.sets, 0);
     $app.innerHTML = `
-      <header class="topbar"><h1>Tập ở nhà<span class="sub">${fmtDate(Date.now())}</span></h1>
+      <header class="topbar"><h1 class="brand"><i class="brand-mark"></i>Tập ở nhà</h1>
         <button class="icon-btn" data-act="history" aria-label="Lịch sử">${icon.hist}</button>
         <button class="icon-btn" data-act="settings" aria-label="Cài đặt">${icon.gear}</button></header>
       <div class="wrap">
-        <div class="today">${todayLine}</div>
         ${resume}
         <div class="tabs" role="tablist">
           ${Object.keys(PROGRAM).map((k) => `<button class="tab${k === view.session ? ' active' : ''}" data-sess="${k}" role="tab">
-            <b>Buổi ${k}${k === tk ? '<i class="today-dot" title="Hôm nay"></i>' : ''}</b><span>${PROGRAM[k].day} · ${PROGRAM[k].title}</span></button>`).join('')}
+            <b>Buổi ${k}${k === tk ? '<i class="today-dot" title="Hôm nay"></i>' : ''}</b><span>${PROGRAM[k].day}</span></button>`).join('')}
         </div>
-        <div class="summary">
-          <span class="chip">${sess.items.length} bài</span>
-          <span class="chip">~${estimateMinutes(sess)} phút</span>
-          <span class="chip muted">Khởi động 5 phút trước khi tập</span>
-        </div>
+        <section class="hero">
+          <p class="eyebrow">${fmtDate(Date.now())}</p>
+          <h2 class="display">Buổi ${view.session}<span>${sess.title}</span></h2>
+          <div class="hero-stats">
+            <div><b>${sess.items.length}</b><span>bài</span></div>
+            <div><b>${totalSets}</b><span>hiệp</span></div>
+            <div><b>~${estimateMinutes(sess)}</b><span>phút</span></div>
+          </div>
+          <p class="hero-note">${todayLine}</p>
+        </section>
+        <div class="section-head"><h3 class="section-label">Danh sách bài</h3><span>Khởi động 5 phút trước khi tập</span></div>
         <div class="list">
           ${sess.items.map((it, i) => `
             <button class="item" data-open="${i}">
-              <span class="num">${i + 1}</span>
+              <span class="num">${String(i + 1).padStart(2, '0')}</span>
               <span class="thumb" data-thumb="${it.ex}"></span>
               <span class="meta"><span class="en">${EX[it.ex].en}</span><span class="vi">${EX[it.ex].vi}</span>
                 <span class="chip${it.part === 'core' ? ' core' : ''}">${it.sets} hiệp × ${targetText(it)}</span></span>
@@ -482,7 +488,7 @@
     const e = view.entry;
     $app.innerHTML = `
       <div class="wrap">
-        <div class="done-hero"><div class="big">🎉</div><h2>${e ? 'Hoàn thành Buổi ' + e.session : 'Đã kết thúc buổi tập'}</h2>
+        <div class="done-hero"><p class="eyebrow">${e ? 'Buổi tập đã lưu' : 'Kết thúc'}</p><h2>${e ? 'Hoàn thành Buổi ' + e.session : 'Đã kết thúc buổi tập'}</h2>
           <p class="prev">${e ? 'Thời gian: ' + Math.round(e.duration / 60) + ' phút. Nhớ ăn đủ bữa sau tập.' : 'Không có hiệp nào được ghi.'}</p></div>
         ${e ? `<div class="card">${logTable(e)}</div>` : ''}
       </div>
