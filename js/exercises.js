@@ -1,18 +1,21 @@
 /*
- * exercises.js — dữ liệu animation + hướng dẫn cho từng bài tập.
- * Quy ước toạ độ xem figure.js (sàn y = 0, trục y hướng lên, nhân vật quay mặt sang phải).
+ * exercises.js — animation data and coaching text for every exercise.
+ * Coordinate conventions: see figure.js (floor at y = 0, y points up, the figure faces right).
+ *
+ * Text here is English (the default). Other languages override alias / step labels / cues /
+ * note / prop labels per exercise id in js/locales/<lang>.js.
  */
 (function (global) {
   'use strict';
   const { dir, add } = global.Figure;
 
-  /* ---------- helper ---------- */
-  // Thân thẳng từ cổ chân: trả về { hip, torso, shoulder }
+  /* ---------- helpers ---------- */
+  // Straight body line from the ankle: returns { hip, torso, shoulder }
   function line(ankle, ang) {
     const hip = add(ankle, dir(ang), 82);
     return { hip, torso: ang, shoulder: add(hip, dir(ang), 52) };
   }
-  // Tư thế chống đẩy (tay thẳng hoặc gập tuỳ khoảng cách vai–tay)
+  // Push-up pose (arms straight or bent depending on the shoulder–hand distance)
   function pushPose(ankle, ang, hand, opts = {}) {
     const b = line(ankle, ang);
     const elbowHint = opts.elbow != null ? opts.elbow : 135;
@@ -23,29 +26,29 @@
       l1: { p: ankle, f }, l2: { p: [ankle[0] - 3, ankle[1]], f },
     };
   }
-  // Hông khi vai cố định trên sàn (nằm ngửa, nâng hông)
+  // Hip position when the shoulders stay on the floor (lying on the back, hips raised)
   function hipFromShoulder(shoulder, ang) {
     return add(shoulder, dir(ang), -52);
   }
   const armsFloor = { a1: { a: [180, 180] }, a2: { a: [182, 180] } };
 
-  /* ---------- các bài ---------- */
+  /* ---------- exercises ---------- */
   const EX = {};
 
-  /* ===== Squat chậm (tempo pause squat) ===== */
+  /* ===== Tempo pause squat ===== */
   {
     const stand = { hip: [0, 85], torso: 90, a1: { a: [-94, -90] }, a2: { a: [-98, -92] },
       l1: { p: [3, 3], f: 0 }, l2: { p: [-2, 3], f: 0 } };
     const low = { hip: [-30, 46], torso: 58, a1: { a: [8, 6] }, a2: { a: [4, 2] },
       l1: { p: [3, 3], f: 0 }, l2: { p: [-2, 3], f: 0 } };
     EX.tempo_squat = {
-      en: 'Tempo pause squat', vi: 'Squat chậm, dừng ở đáy',
+      name: 'Tempo pause squat', alias: 'Slow squat with a pause at the bottom',
       viewBox: [-110, -8, 220, 178],
       steps: [
-        { pose: stand, move: 1.2, hold: 0.6, label: 'Đứng lên (1 giây)' },
-        { pose: low, move: 4, hold: 2, label: 'Hạ chậm 4 giây', holdLabel: 'Dừng ở đáy 2 giây' },
+        { pose: stand, move: 1.2, hold: 0.6, label: 'Stand up (1 sec)' },
+        { pose: low, move: 4, hold: 2, label: 'Lower slowly for 4 sec', holdLabel: 'Pause at the bottom for 2 sec' },
       ],
-      cues: ['Hạ chậm, đếm 4 giây', 'Dừng hẳn 2 giây ở đáy, không nảy', 'Đùi song song sàn, gót chân bám sàn', 'Lưng thẳng, ngực mở, gối cùng hướng mũi chân'],
+      cues: ['Lower slowly, counting 4 seconds', 'Pause a full 2 seconds at the bottom, no bouncing', 'Thighs parallel to the floor, heels stay down', 'Back straight, chest up, knees track over the toes'],
     };
   }
 
@@ -54,52 +57,52 @@
     const base = (hip, torso) => ({ hip, torso, a1: { a: [-96, -86] }, a2: { a: [-100, -90] },
       l1: { p: [25, 3], f: 0 }, l2: { p: [-66, 44], h: 'd', f: 195 } });
     EX.bulgarian = {
-      en: 'Bulgarian split squat', vi: 'Squat một chân, chân sau gác ghế',
+      name: 'Bulgarian split squat', alias: 'Single-leg squat, rear foot on a chair',
       viewBox: [-115, -8, 230, 178],
-      props: [{ type: 'box', x: -100, w: 42, h: 40, label: 'Ghế' }],
+      props: [{ type: 'box', x: -100, w: 42, h: 40, label: 'Chair' }],
       steps: [
-        { pose: base([-6, 78], 86), move: 1.3, hold: 0.5, label: 'Đẩy lên bằng chân trước' },
-        { pose: base([-14, 46], 80), move: 2, hold: 0.5, label: 'Hạ thẳng xuống', holdLabel: 'Gối sau gần chạm sàn' },
+        { pose: base([-6, 78], 86), move: 1.3, hold: 0.5, label: 'Drive up through the front leg' },
+        { pose: base([-14, 46], 80), move: 2, hold: 0.5, label: 'Lower straight down', holdLabel: 'Rear knee almost touches the floor' },
       ],
-      cues: ['Chân trước cách ghế khoảng 2 bước', 'Hạ thẳng xuống, gối sau gần chạm sàn', 'Dồn lực vào gót chân trước khi đẩy lên', 'Làm hết số lần một chân rồi mới đổi chân'],
+      cues: ['Front foot about 2 steps from the chair', 'Lower straight down until the rear knee nearly touches the floor', 'Push through the front heel to stand up', 'Finish all reps on one leg before switching'],
     };
   }
 
-  /* ===== Hít đất ===== */
+  /* ===== Push-ups ===== */
   {
     const ank = [-71, 13];
     EX.pushup = {
-      en: 'Push-up', vi: 'Hít đất',
+      name: 'Push-up', alias: 'Standard push-up',
       viewBox: [-100, -8, 200, 95],
       steps: [
-        { pose: pushPose(ank, 19.6, [55, 2]), move: 1.0, hold: 0.4, label: 'Đẩy lên' },
-        { pose: pushPose(ank, 2, [55, 2]), move: 1.6, hold: 0.4, label: 'Hạ người xuống', holdLabel: 'Ngực gần chạm sàn' },
+        { pose: pushPose(ank, 19.6, [55, 2]), move: 1.0, hold: 0.4, label: 'Push up' },
+        { pose: pushPose(ank, 2, [55, 2]), move: 1.6, hold: 0.4, label: 'Lower your body', holdLabel: 'Chest almost touches the floor' },
       ],
-      cues: ['Tay rộng hơn vai một chút', 'Người thẳng một đường từ đầu tới gót, siết bụng và mông', 'Khuỷu tay chếch khoảng 45° so với thân, không bè ngang', 'Hạ đến khi ngực gần chạm sàn'],
+      cues: ['Hands slightly wider than the shoulders', 'Body in one straight line from head to heels; brace abs and glutes', 'Elbows at about 45° to the body, not flared out', 'Lower until the chest nearly touches the floor'],
     };
     EX.diamond = {
-      en: 'Diamond push-up', vi: 'Hít đất kim cương',
+      name: 'Diamond push-up', alias: 'Close-grip push-up, hands in a diamond',
       viewBox: [-100, -8, 200, 95],
       steps: [
-        { pose: pushPose(ank, 19.6, [47, 2], { elbow: 160 }), move: 1.0, hold: 0.4, label: 'Đẩy lên' },
-        { pose: pushPose(ank, 2, [47, 2], { elbow: 160 }), move: 1.6, hold: 0.4, label: 'Hạ người xuống', holdLabel: 'Ngực chạm sát mu bàn tay' },
+        { pose: pushPose(ank, 19.6, [47, 2], { elbow: 160 }), move: 1.0, hold: 0.4, label: 'Push up' },
+        { pose: pushPose(ank, 2, [47, 2], { elbow: 160 }), move: 1.6, hold: 0.4, label: 'Lower your body', holdLabel: 'Chest close to the backs of the hands' },
       ],
-      cues: ['Hai ngón cái và ngón trỏ chạm nhau thành hình kim cương, đặt dưới ngực', 'Khuỷu tay khép sát thân, hướng về phía chân', 'Tập trung vào bắp tay sau', 'Quá khó thì chống gối'],
+      cues: ['Touch thumbs and index fingers to form a diamond under the chest', 'Keep the elbows tucked, pointing toward the feet', 'Focus on the triceps', 'Too hard? Drop to your knees'],
     };
   }
 
-  /* ===== Hít đất chân kê cao ===== */
+  /* ===== Decline push-up ===== */
   {
     const ank = [-78, 53];
     EX.decline = {
-      en: 'Decline push-up', vi: 'Hít đất chân kê cao',
+      name: 'Decline push-up', alias: 'Push-up with the feet elevated',
       viewBox: [-110, -8, 220, 95],
-      props: [{ type: 'box', x: -104, w: 40, h: 40, label: 'Ghế' }],
+      props: [{ type: 'box', x: -104, w: 40, h: 40, label: 'Chair' }],
       steps: [
-        { pose: pushPose(ank, 2, [60, 2]), move: 1.0, hold: 0.4, label: 'Đẩy lên' },
-        { pose: pushPose(ank, -14.5, [60, 2]), move: 1.6, hold: 0.4, label: 'Hạ người xuống', holdLabel: 'Ngực gần chạm sàn' },
+        { pose: pushPose(ank, 2, [60, 2]), move: 1.0, hold: 0.4, label: 'Push up' },
+        { pose: pushPose(ank, -14.5, [60, 2]), move: 1.6, hold: 0.4, label: 'Lower your body', holdLabel: 'Chest almost touches the floor' },
       ],
-      cues: ['Mũi chân đặt lên ghế hoặc mép giường', 'Người vẫn thẳng, không để võng hông', 'Kê càng cao càng khó, tập nhiều vào ngực trên và vai', 'Hạ chậm, đẩy dứt khoát'],
+      cues: ['Put your toes on a chair or the edge of the bed', 'Keep the body straight, don\'t let the hips sag', 'The higher the feet, the harder it gets: more upper chest and shoulders', 'Lower slowly, push up powerfully'],
     };
   }
 
@@ -110,34 +113,34 @@
     const low = { hip: [15, 70], torso: -60, a1: { p: [55, 2], h: 150 }, a2: { p: [51, 2], h: 150 },
       l1: { p: [-40, 13], f: -60 }, l2: { p: [-43, 13], f: -60 } };
     EX.pike = {
-      en: 'Pike push-up', vi: 'Hít đất chổng mông (tập vai)',
+      name: 'Pike push-up', alias: 'Hips-high push-up for the shoulders',
       viewBox: [-100, -8, 200, 110],
       steps: [
-        { pose: top, move: 1.1, hold: 0.4, label: 'Đẩy lên' },
-        { pose: low, move: 1.6, hold: 0.3, label: 'Hạ đỉnh đầu về phía sàn', holdLabel: 'Đầu gần chạm sàn, trước hai tay' },
+        { pose: top, move: 1.1, hold: 0.4, label: 'Push up' },
+        { pose: low, move: 1.6, hold: 0.3, label: 'Lower the top of the head toward the floor', holdLabel: 'Head nearly touches the floor, in front of the hands' },
       ],
-      cues: ['Chổng mông cao, người thành hình chữ V ngược', 'Đỉnh đầu hạ xuống trước hai bàn tay', 'Khuỷu tay hướng ra sau, không bè ngang', 'Đi chân gần tay hơn hoặc kê chân lên ghế để khó hơn'],
+      cues: ['Hips high, body in an upside-down V', 'Lower the top of the head in front of the hands', 'Elbows point back, not flared out', 'Walk the feet closer or put them on a chair to make it harder'],
     };
   }
 
-  /* ===== Plank cẳng tay ===== */
+  /* ===== Forearm plank ===== */
   {
     const plank = { body: { ankle: [-77.8, 13], ang: 7.7 }, hip: [3.5, 24], torso: 7.7, a1: { a: [-90, 0] }, a2: { a: [-92, 2] },
       l1: { p: [-77.8, 13], f: -90 }, l2: { p: [-80.8, 13], f: -90 } };
     const down = { hip: [7.8, 9.3], torso: 24.7, a1: { a: [-90, 0] }, a2: { a: [-92, 2] },
       l1: { p: [-74, 5], f: -170 }, l2: { p: [-77, 5], f: -170 } };
     EX.plank = {
-      en: 'Forearm plank', vi: 'Plank (chống cẳng tay)',
+      name: 'Forearm plank', alias: 'Plank on the forearms',
       viewBox: [-100, -8, 200, 82],
       steps: [
-        { pose: down, move: 1.2, hold: 0.8, label: 'Chống khuỷu tay dưới vai' },
-        { pose: plank, move: 1.2, hold: 4, label: 'Nâng người lên', holdLabel: 'Giữ thẳng người, siết bụng và mông' },
+        { pose: down, move: 1.2, hold: 0.8, label: 'Elbows under the shoulders' },
+        { pose: plank, move: 1.2, hold: 4, label: 'Lift your body', holdLabel: 'Hold a straight line, brace abs and glutes' },
       ],
-      cues: ['Khuỷu tay ngay dưới vai', 'Đầu – lưng – gót thành một đường thẳng', 'Không võng hông, không chổng mông', 'Thở đều, đừng nín thở'],
+      cues: ['Elbows directly under the shoulders', 'Head, back and heels in one straight line', 'No sagging hips, no raised hips', 'Breathe steadily, don\'t hold your breath'],
     };
   }
 
-  /* ===== Plank nghiêng ===== */
+  /* ===== Side plank ===== */
   {
     const up = { hip: [-5.5, 23.3], torso: 14.3, spread: 5, hipSpread: 3,
       a1: { a: [-90, 0] }, a2: { a: [95, 92] },
@@ -146,13 +149,13 @@
       a1: { a: [-90, 0] }, a2: { a: [60, 40] },
       l1: { p: [-85, 3], f: -80 }, l2: { p: [-84, 10], f: -80 } };
     EX.side_plank = {
-      en: 'Side plank', vi: 'Plank nghiêng',
+      name: 'Side plank', alias: 'Plank on one forearm',
       viewBox: [-105, -8, 210, 112], hideEye: true,
       steps: [
-        { pose: down, move: 1.2, hold: 0.8, label: 'Nằm nghiêng, chống khuỷu tay' },
-        { pose: up, move: 1.2, hold: 3.5, label: 'Nâng hông lên', holdLabel: 'Giữ người thẳng, không xệ hông' },
+        { pose: down, move: 1.2, hold: 0.8, label: 'Lie on your side, prop up on the elbow' },
+        { pose: up, move: 1.2, hold: 3.5, label: 'Lift the hips', holdLabel: 'Keep a straight line, don\'t let the hips drop' },
       ],
-      cues: ['Khuỷu tay ngay dưới vai, hai chân chồng lên nhau', 'Nâng hông để người thành một đường thẳng', 'Giữ hết thời gian một bên rồi đổi bên', 'Khó quá thì chống gối dưới'],
+      cues: ['Elbow directly under the shoulder, feet stacked', 'Lift the hips so the body forms a straight line', 'Hold the full time on one side, then switch', 'Too hard? Rest on the bottom knee'],
     };
   }
 
@@ -163,65 +166,65 @@
     const hold = { hip: [0, 6], torso: 18, head: 28, sup: true, a1: { a: [26, 22] }, a2: { a: [24, 20] },
       l1: { a: [165, 165] }, l2: { a: [166, 166] } };
     EX.hollow = {
-      en: 'Hollow body hold', vi: 'Giữ người hình thuyền',
+      name: 'Hollow body hold', alias: 'Boat-shaped hold on your back',
       viewBox: [-100, -8, 220, 82],
       steps: [
-        { pose: flat, move: 1.2, hold: 0.8, label: 'Nằm ngửa, tay duỗi qua đầu' },
-        { pose: hold, move: 1.2, hold: 4, label: 'Nâng vai và chân lên', holdLabel: 'Giữ: lưng dưới ép sát sàn' },
+        { pose: flat, move: 1.2, hold: 0.8, label: 'Lie on your back, arms overhead' },
+        { pose: hold, move: 1.2, hold: 4, label: 'Lift the shoulders and legs', holdLabel: 'Hold: lower back pressed into the floor' },
       ],
-      cues: ['Lưng dưới luôn ép sát sàn, đây là điểm quan trọng nhất', 'Nâng vai và chân khỏi sàn một chút', 'Khó quá thì co gối hoặc để tay dọc thân', 'Thở đều trong lúc giữ'],
+      cues: ['Keep the lower back pressed into the floor: this matters most', 'Lift the shoulders and legs slightly off the floor', 'Too hard? Bend the knees or keep the arms by your sides', 'Breathe steadily while holding'],
     };
   }
 
-  /* ===== Nằm nâng chân thẳng ===== */
+  /* ===== Lying leg raise ===== */
   {
     const base = (legA) => ({ hip: [0, 6], torso: 0, head: 3, sup: true, ...armsFloor,
       l1: { a: [legA, legA] }, l2: { a: [legA + 1, legA + 1] } });
     EX.leg_raise = {
-      en: 'Lying leg raise', vi: 'Nằm nâng chân thẳng',
+      name: 'Lying leg raise', alias: 'Straight-leg raise on your back',
       viewBox: [-100, -8, 200, 108],
       steps: [
-        { pose: base(172), move: 2.5, hold: 0.5, label: 'Hạ chân chậm, không chạm sàn' },
-        { pose: base(92), move: 1.5, hold: 0.4, label: 'Nâng chân lên thẳng đứng' },
+        { pose: base(172), move: 2.5, hold: 0.5, label: 'Lower the legs slowly, don\'t touch the floor' },
+        { pose: base(92), move: 1.5, hold: 0.4, label: 'Raise the legs to vertical' },
       ],
-      cues: ['Tay đặt dọc thân, lòng bàn tay úp xuống sàn', 'Chân thẳng, nâng lên đến khi vuông góc sàn', 'Hạ chậm, dừng khi gót cách sàn vài cm', 'Lưng dưới không được cong lên khỏi sàn'],
+      cues: ['Arms by your sides, palms down', 'Legs straight, raise until perpendicular to the floor', 'Lower slowly, stop when the heels are a few cm off the floor', 'Don\'t let the lower back arch off the floor'],
     };
   }
 
-  /* ===== Gập bụng ngược ===== */
+  /* ===== Reverse crunch ===== */
   {
     const start = { sh: [52, 6], torso: 0, head: 3, sup: true, ...armsFloor,
       l1: { a: [90, 180] }, l2: { a: [91, 181] } };
     const curl = { sh: [52, 6], torso: -14, head: 0, sup: true, ...armsFloor,
       l1: { a: [40, 165] }, l2: { a: [41, 166] } };
     EX.reverse_crunch = {
-      en: 'Reverse crunch', vi: 'Gập bụng ngược',
+      name: 'Reverse crunch', alias: 'Curl the hips toward the chest',
       viewBox: [-100, -8, 200, 88],
       steps: [
-        { pose: start, move: 1.8, hold: 0.4, label: 'Hạ hông chậm về sàn' },
-        { pose: curl, move: 1.3, hold: 0.5, label: 'Cuộn hông lên, gối về ngực' },
+        { pose: start, move: 1.8, hold: 0.4, label: 'Lower the hips slowly to the floor' },
+        { pose: curl, move: 1.3, hold: 0.5, label: 'Curl the hips up, knees to chest' },
       ],
-      cues: ['Gối gập 90°, tay úp sàn dọc thân', 'Dùng bụng dưới cuộn hông khỏi sàn, không vung chân', 'Hạ chậm, kiểm soát', 'Vai và đầu nằm yên trên sàn'],
+      cues: ['Knees bent 90°, palms down by your sides', 'Use the lower abs to curl the hips off the floor, don\'t swing the legs', 'Lower slowly, under control', 'Shoulders and head stay on the floor'],
     };
   }
 
-  /* ===== Gập bụng chậm ===== */
+  /* ===== Slow crunch ===== */
   {
     const mk = (t, head) => ({ hip: [0, 6], torso: t, head, sup: true,
       a1: { a: [t + 150, t + 10] }, a2: { a: [t + 148, t + 12] },
       l1: { p: [-40, 3], h: 'u', f: 180 }, l2: { p: [-43, 3], h: 'u', f: 180 } });
     EX.crunch = {
-      en: 'Crunch (slow)', vi: 'Gập bụng chậm',
+      name: 'Crunch (slow)', alias: 'Slow, controlled crunch',
       viewBox: [-100, -8, 200, 82],
       steps: [
-        { pose: mk(0, 2), move: 2, hold: 0.4, label: 'Hạ xuống chậm 2 giây' },
-        { pose: mk(28, 40), move: 2, hold: 1, label: 'Cuộn vai lên chậm 2 giây', holdLabel: 'Giữ 1 giây, siết bụng' },
+        { pose: mk(0, 2), move: 2, hold: 0.4, label: 'Lower slowly for 2 sec' },
+        { pose: mk(28, 40), move: 2, hold: 1, label: 'Curl the shoulders up for 2 sec', holdLabel: 'Hold 1 sec, squeeze the abs' },
       ],
-      cues: ['Gập gối, bàn chân đặt phẳng trên sàn', 'Cuộn vai lên, chỉ cần bả vai rời sàn', 'Không kéo cổ, cằm cách ngực một nắm tay', 'Lưng dưới luôn chạm sàn'],
+      cues: ['Knees bent, feet flat on the floor', 'Curl the shoulders up until the shoulder blades just leave the floor', 'Don\'t pull on the neck; keep a fist\'s space between chin and chest', 'Lower back always on the floor'],
     };
   }
 
-  /* ===== Đạp xe trên không ===== */
+  /* ===== Bicycle crunch ===== */
   {
     const mk = (near) => {
       const tuck = { a: [62, 172] }, ext = { a: [168, 168] };
@@ -230,13 +233,13 @@
         l1: near ? tuck : ext, l2: near ? { a: [169, 169] } : { a: [63, 173] } };
     };
     EX.bicycle = {
-      en: 'Bicycle crunch', vi: 'Đạp xe trên không',
+      name: 'Bicycle crunch', alias: 'Alternating twisting crunch',
       viewBox: [-100, -8, 200, 92],
       steps: [
-        { pose: mk(true), move: 1.1, hold: 0.3, label: 'Gối này về, xoay vai bên kia', holdLabel: 'Khuỷu chạm về gối đối diện' },
-        { pose: mk(false), move: 1.1, hold: 0.3, label: 'Đổi bên', holdLabel: 'Khuỷu chạm về gối đối diện' },
+        { pose: mk(true), move: 1.1, hold: 0.3, label: 'Bring one knee in, rotate the opposite shoulder', holdLabel: 'Elbow toward the opposite knee' },
+        { pose: mk(false), move: 1.1, hold: 0.3, label: 'Switch sides', holdLabel: 'Elbow toward the opposite knee' },
       ],
-      cues: ['Tay để sau đầu, không kéo cổ', 'Xoay vai đưa khuỷu về phía gối đối diện', 'Chân kia duỗi thẳng, không chạm sàn', 'Làm chậm, xoay thật, đừng đạp nhanh'],
+      cues: ['Hands behind the head, don\'t pull on the neck', 'Rotate the shoulder to bring the elbow toward the opposite knee', 'Keep the other leg straight and off the floor', 'Go slow and really rotate; don\'t pedal fast'],
     };
   }
 
@@ -247,54 +250,54 @@
     const sideA = { ...start, a1: { a: [10, 6] }, l2: { a: [172, 172] } };
     const sideB = { ...start, a2: { a: [10, 6] }, l1: { a: [172, 172] } };
     EX.deadbug = {
-      en: 'Dead bug', vi: 'Bọ chết',
+      name: 'Dead bug', alias: 'Opposite arm and leg reach on your back',
       viewBox: [-100, -8, 200, 88],
       steps: [
-        { pose: start, move: 1.4, hold: 0.4, label: 'Thu về: tay hướng trần, gối 90°' },
-        { pose: sideA, move: 1.6, hold: 0.4, label: 'Duỗi tay và chân đối diện' },
-        { pose: start, move: 1.4, hold: 0.3, label: 'Thu về' },
-        { pose: sideB, move: 1.6, hold: 0.4, label: 'Đổi bên' },
+        { pose: start, move: 1.4, hold: 0.4, label: 'Start: arms to the ceiling, knees at 90°' },
+        { pose: sideA, move: 1.6, hold: 0.4, label: 'Extend the opposite arm and leg' },
+        { pose: start, move: 1.4, hold: 0.3, label: 'Back to start' },
+        { pose: sideB, move: 1.6, hold: 0.4, label: 'Switch sides' },
       ],
-      cues: ['Tay hướng lên trần, gối gập 90° trên hông', 'Duỗi tay và chân ĐỐI DIỆN, chậm', 'Lưng dưới luôn ép sát sàn', 'Thở ra khi duỗi'],
+      cues: ['Arms toward the ceiling, knees bent 90° above the hips', 'Slowly extend the OPPOSITE arm and leg', 'Lower back always pressed into the floor', 'Breathe out as you extend'],
     };
   }
 
-  /* ===== Nâng hông một chân ===== */
+  /* ===== Single-leg glute bridge ===== */
   {
     const down = { sh: [52, 7], torso: 0, head: 2, sup: true, ...armsFloor,
       l1: { p: [-38, 3], h: 'u', f: 180 }, l2: { a: [140, 140] } };
     const up = { sh: [52, 8], torso: -30, head: -8, sup: true, ...armsFloor,
       l1: { p: [-38, 3], h: 'u', f: 180 }, l2: { a: [150, 150] } };
     EX.glute_bridge = {
-      en: 'Single-leg glute bridge', vi: 'Nâng hông một chân',
+      name: 'Single-leg glute bridge', alias: 'Hip lift on one leg',
       viewBox: [-100, -8, 200, 98],
       steps: [
-        { pose: down, move: 1.4, hold: 0.4, label: 'Hạ hông chậm' },
-        { pose: up, move: 1.2, hold: 1, label: 'Đẩy gót, nâng hông', holdLabel: 'Siết mông 1 giây' },
+        { pose: down, move: 1.4, hold: 0.4, label: 'Lower the hips slowly' },
+        { pose: up, move: 1.2, hold: 1, label: 'Push through the heel, lift the hips', holdLabel: 'Squeeze the glutes for 1 sec' },
       ],
-      cues: ['Một chân co, gót sát mông; chân kia duỗi thẳng', 'Đẩy bằng gót chân, nâng hông thành đường thẳng vai – gối', 'Siết mông ở điểm cao nhất', 'Hông không lệch sang một bên'],
+      cues: ['One knee bent with the heel near the glutes; the other leg straight', 'Push through the heel to lift the hips into a line from shoulders to knee', 'Squeeze the glutes at the top', 'Keep the hips level'],
     };
   }
 
-  /* ===== Kéo gót trượt trên sàn ===== */
+  /* ===== Sliding hamstring curl ===== */
   {
     const ext = { sh: [52, 7], torso: -15, head: -3, sup: true, ...armsFloor,
       l1: { p: [-78, 4] }, l2: { p: [-81, 4] } };
     const curl = { sh: [52, 7], torso: -35, head: -12, sup: true, ...armsFloor,
       l1: { p: [-30, 4], h: 'u' }, l2: { p: [-33, 4], h: 'u' } };
     EX.hamstring_curl = {
-      en: 'Sliding hamstring curl', vi: 'Kéo gót trượt trên sàn (đi tất)',
+      name: 'Sliding hamstring curl', alias: 'Heel slides on a smooth floor (wear socks)',
       viewBox: [-100, -8, 200, 85],
       attach: [{ joint: 'l1' }, { joint: 'l2' }],
       steps: [
-        { pose: ext, move: 2, hold: 0.5, label: 'Đẩy gót ra chậm, hông vẫn nâng' },
-        { pose: curl, move: 1.4, hold: 0.4, label: 'Kéo gót về sát mông' },
+        { pose: ext, move: 2, hold: 0.5, label: 'Slide the heels out slowly, hips stay up' },
+        { pose: curl, move: 1.4, hold: 0.4, label: 'Pull the heels toward the glutes' },
       ],
-      cues: ['Đi tất, nằm ngửa trên sàn gạch trơn', 'Nâng hông lên trước, giữ suốt hiệp', 'Kéo gót về phía mông bằng đùi sau, rồi trượt ra chậm', 'Quá khó thì làm hai chân, dễ quá thì làm một chân'],
+      cues: ['Wear socks and lie on your back on a smooth floor', 'Lift the hips first and keep them up for the whole set', 'Pull the heels toward the glutes with the hamstrings, then slide out slowly', 'Too hard? Use both legs. Too easy? Use one leg'],
     };
   }
 
-  /* ===== Dips trên ghế ===== */
+  /* ===== Chair dips ===== */
   {
     const mk = (sh) => {
       const hip = add(sh, dir(92), -52);
@@ -302,21 +305,22 @@
         l1: { p: [42, 3], h: 'u', f: 0 }, l2: { p: [39, 3], h: 'u', f: 0 } };
     };
     EX.dips = {
-      en: 'Bench dips / chair dips', vi: 'Dips trên ghế',
+      name: 'Bench dips / chair dips', alias: 'Triceps dips on a chair',
       viewBox: [-95, -8, 200, 150],
-      props: [{ type: 'box', x: -64, w: 38, h: 42, label: 'Ghế' }],
+      props: [{ type: 'box', x: -64, w: 38, h: 42, label: 'Chair' }],
       steps: [
-        { pose: mk([-27, 97]), move: 1.1, hold: 0.4, label: 'Đẩy lên, duỗi tay' },
-        { pose: mk([-24, 70]), move: 1.6, hold: 0.3, label: 'Hạ người xuống', holdLabel: 'Khuỷu tay gập khoảng 90°' },
+        { pose: mk([-27, 97]), move: 1.1, hold: 0.4, label: 'Push up, straighten the arms' },
+        { pose: mk([-24, 70]), move: 1.6, hold: 0.3, label: 'Lower your body', holdLabel: 'Elbows bent about 90°' },
       ],
-      cues: ['Hai tay chống mép ghế, ngón tay hướng về phía trước', 'Lưng sát mép ghế, khuỷu tay hướng ra sau', 'Hạ đến khi khuỷu gập khoảng 90°, không sâu hơn nếu đau vai', 'Duỗi chân xa hơn để khó hơn'],
+      cues: ['Hands on the edge of the chair, fingers pointing forward', 'Back close to the chair, elbows pointing back', 'Lower until the elbows are at about 90°; no deeper if your shoulders hurt', 'Walk the feet farther out to make it harder'],
     };
   }
 
-  /* ===== Góc nhìn từ trên xuống: các bài nằm sấp ===== */
+  /* ===== Top-down view: face-down exercises ===== */
   const topBase = { hip: [0, 88], torso: 90, spread: 12, hipSpread: 6,
     l1: { a: [-86, -88], f: -90 }, l2: { a: [-94, -92], f: -90 } };
   const topVB = [-115, -12, 230, 218];
+  const TOP_NOTE = 'Top-down view. Faded shadow = arms lifted off the floor.';
 
   /* ===== Y-T-W ===== */
   {
@@ -324,18 +328,18 @@
     const T = (lift) => ({ ...topBase, lift, a1: { a: [0, 0] }, a2: { a: [180, 180] } });
     const W = (lift) => ({ ...topBase, lift, a1: { a: [-35, 55] }, a2: { a: [215, 125] } });
     EX.ytw = {
-      en: 'Prone Y-T-W raise', vi: 'Nằm sấp nâng tay chữ Y, T, W',
+      name: 'Prone Y-T-W raise', alias: 'Face down, raise the arms in Y, T and W shapes',
       view: 'top', viewBox: topVB, sameColor: true,
       steps: [
-        { pose: Y(0), move: 1.0, hold: 0.5, label: 'Chữ Y: tay chéo lên trên' },
-        { pose: Y(1), move: 0.6, hold: 1.5, label: 'Nâng tay khỏi sàn', holdLabel: 'Giữ, siết bả vai' },
-        { pose: T(0), move: 0.9, hold: 0.3, label: 'Chữ T: dang tay ngang' },
-        { pose: T(1), move: 0.6, hold: 1.5, label: 'Nâng tay khỏi sàn', holdLabel: 'Giữ, siết bả vai' },
-        { pose: W(0), move: 0.9, hold: 0.3, label: 'Chữ W: kéo khuỷu về hông' },
-        { pose: W(1), move: 0.6, hold: 1.5, label: 'Nâng tay khỏi sàn', holdLabel: 'Giữ, siết bả vai' },
+        { pose: Y(0), move: 1.0, hold: 0.5, label: 'Y: arms diagonally overhead' },
+        { pose: Y(1), move: 0.6, hold: 1.5, label: 'Lift the arms off the floor', holdLabel: 'Hold, squeeze the shoulder blades' },
+        { pose: T(0), move: 0.9, hold: 0.3, label: 'T: arms straight out to the sides' },
+        { pose: T(1), move: 0.6, hold: 1.5, label: 'Lift the arms off the floor', holdLabel: 'Hold, squeeze the shoulder blades' },
+        { pose: W(0), move: 0.9, hold: 0.3, label: 'W: pull the elbows toward the hips' },
+        { pose: W(1), move: 0.6, hold: 1.5, label: 'Lift the arms off the floor', holdLabel: 'Hold, squeeze the shoulder blades' },
       ],
-      cues: ['Nằm sấp, trán chạm nhẹ sàn hoặc khăn', 'Ngón cái hướng lên trần khi làm Y và T', 'Nâng tay bằng cơ lưng trên, ép hai bả vai vào nhau', 'Không cần nâng cao, nâng chậm và giữ'],
-      note: 'Nhìn từ trên xuống. Bóng mờ = tay đang nâng khỏi sàn.',
+      cues: ['Lie face down, forehead resting lightly on the floor or a towel', 'Thumbs point to the ceiling for Y and T', 'Lift with the upper back, squeeze the shoulder blades together', 'No need to lift high: lift slowly and hold'],
+      note: TOP_NOTE,
     };
   }
 
@@ -343,16 +347,16 @@
   {
     const S = (a1, a2) => ({ ...topBase, lift: 1, a1: { a: a1 }, a2: { a: a2 } });
     EX.snow_angel = {
-      en: 'Reverse snow angel', vi: 'Nằm sấp vẽ thiên thần ngược',
+      name: 'Reverse snow angel', alias: 'Face-down arm sweeps from the hips to overhead',
       view: 'top', viewBox: topVB, sameColor: true,
       steps: [
-        { pose: S([-80, -80], [260, 260]), move: 1.3, hold: 0.4, label: 'Tay sát hông, nâng khỏi sàn' },
-        { pose: S([0, 0], [180, 180]), move: 1.3, hold: 0, label: 'Vòng tay ra ngang' },
-        { pose: S([78, 78], [102, 102]), move: 1.3, hold: 0.4, label: 'Vòng tay lên qua đầu' },
-        { pose: S([0, 0], [180, 180]), move: 1.3, hold: 0, label: 'Vòng tay về' },
+        { pose: S([-80, -80], [260, 260]), move: 1.3, hold: 0.4, label: 'Arms by the hips, lifted off the floor' },
+        { pose: S([0, 0], [180, 180]), move: 1.3, hold: 0, label: 'Sweep the arms out to the sides' },
+        { pose: S([78, 78], [102, 102]), move: 1.3, hold: 0.4, label: 'Sweep the arms overhead' },
+        { pose: S([0, 0], [180, 180]), move: 1.3, hold: 0, label: 'Sweep the arms back' },
       ],
-      cues: ['Nằm sấp, nâng nhẹ ngực và tay khỏi sàn', 'Vòng tay theo hình vòng cung từ hông lên qua đầu', 'Tay luôn nâng khỏi sàn suốt hiệp', 'Làm chậm, cảm nhận lưng trên làm việc'],
-      note: 'Nhìn từ trên xuống. Bóng mờ = tay đang nâng khỏi sàn.',
+      cues: ['Lie face down, lift the chest and arms slightly off the floor', 'Sweep the arms in an arc from the hips to overhead', 'Keep the arms off the floor for the whole set', 'Go slowly and feel the upper back working'],
+      note: TOP_NOTE,
     };
   }
 
@@ -360,40 +364,40 @@
   {
     const P = (a1, a2) => ({ ...topBase, lift: 1, a1: { a: a1 }, a2: { a: a2 } });
     EX.lat_pulldown = {
-      en: 'Prone lat pulldown (superman pull)', vi: 'Nằm sấp kéo tay như kéo xà',
+      name: 'Prone lat pulldown (superman pull)', alias: 'Face-down pull, like a pull-up',
       view: 'top', viewBox: topVB, sameColor: true,
       steps: [
-        { pose: P([78, 82], [102, 98]), move: 1.3, hold: 0.4, label: 'Tay duỗi qua đầu, nâng ngực nhẹ' },
-        { pose: P([-40, 65], [220, 115]), move: 1.3, hold: 2, label: 'Kéo khuỷu tay về hông', holdLabel: 'Siết bả vai, giữ 2 giây' },
+        { pose: P([78, 82], [102, 98]), move: 1.3, hold: 0.4, label: 'Arms overhead, chest slightly lifted' },
+        { pose: P([-40, 65], [220, 115]), move: 1.3, hold: 2, label: 'Pull the elbows toward the hips', holdLabel: 'Squeeze the shoulder blades, hold 2 sec' },
       ],
-      cues: ['Nằm sấp, nâng ngực và tay khỏi sàn một chút', 'Kéo khuỷu tay xuống sát sườn như đang kéo xà', 'Ép hai bả vai vào nhau, giữ 2 giây', 'Muốn khó hơn: giữ lâu hơn (3–5 giây) và làm chậm hơn'],
-      note: 'Nhìn từ trên xuống. Bóng mờ = tay đang nâng khỏi sàn.',
+      cues: ['Lie face down, lift the chest and arms slightly off the floor', 'Pull the elbows down to your sides as if doing a pull-up', 'Squeeze the shoulder blades together and hold for 2 seconds', 'To make it harder: hold longer (3–5 sec) and move slower'],
+      note: TOP_NOTE,
     };
   }
 
-  /* ===== Leo núi chậm ===== */
+  /* ===== Slow mountain climber ===== */
   {
     const ank = [-71, 13];
     const plank = pushPose(ank, 19.6, [55, 2], { elbow: 180 });
     const driveA = { ...plank, l1: { p: [6, 16], h: -30, f: -100 } };
     const driveB = { ...plank, l2: { p: [3, 16], h: -30, f: -100 } };
     EX.mountain = {
-      en: 'Slow mountain climber', vi: 'Leo núi chậm',
+      name: 'Slow mountain climber', alias: 'Slow, controlled knee drives',
       viewBox: [-100, -8, 200, 95],
       steps: [
-        { pose: plank, move: 0.9, hold: 0.3, label: 'Tư thế chống đẩy cao' },
-        { pose: driveA, move: 0.9, hold: 0.4, label: 'Kéo gối về ngực' },
-        { pose: plank, move: 0.9, hold: 0.2, label: 'Đưa chân về' },
-        { pose: driveB, move: 0.9, hold: 0.4, label: 'Đổi chân' },
+        { pose: plank, move: 0.9, hold: 0.3, label: 'High plank position' },
+        { pose: driveA, move: 0.9, hold: 0.4, label: 'Drive the knee to the chest' },
+        { pose: plank, move: 0.9, hold: 0.2, label: 'Bring the leg back' },
+        { pose: driveB, move: 0.9, hold: 0.4, label: 'Switch legs' },
       ],
-      cues: ['Tay thẳng dưới vai, người thẳng như chống đẩy', 'Kéo gối về sát ngực, chậm và có kiểm soát', 'Hông không nhấp nhô lên xuống', 'Đếm mỗi bên 1 lần'],
+      cues: ['Hands under the shoulders, body straight like a push-up', 'Bring the knee close to the chest, slow and controlled', 'Keep the hips from bouncing', 'Each side counts as 1 rep'],
     };
   }
 
-  // gắn id + link tìm video
+  // attach the id and a YouTube search link
   Object.keys(EX).forEach((id) => {
     EX[id].id = id;
-    EX[id].video = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(EX[id].en.replace(/\(.*?\)/g, '').trim() + ' form');
+    EX[id].video = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(EX[id].name.replace(/\(.*?\)/g, '').trim() + ' form');
   });
 
   global.EXERCISES = EX;

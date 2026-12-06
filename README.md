@@ -1,93 +1,152 @@
-# Tập ở nhà
+# Home Workout
 
-Web app hướng dẫn 3 buổi tập không dụng cụ (A – Thứ 2, B – Thứ 5, C – Thứ 7) bằng animation hình người que. Có hẹn giờ nghỉ giữa hiệp, ghi số lần mỗi hiệp và lưu lịch sử để so với lần trước.
+A web app that guides three equipment-free workouts (A – Monday, B – Thursday, C – Saturday) with stick-figure animations. It has a rest timer between sets, logs reps per set, and keeps a history so you can compare with last time.
 
-Không cần cài thư viện hay build. Chỉ cần Python 3 (có sẵn trên macOS/Ubuntu) để chạy server nhỏ.
+The interface is available in **English** and **Vietnamese**. Switch with the **EN / VI** button on the home screen or in **Settings → Language**. On first launch the app follows the browser language.
 
-## Chạy
+It can be **installed on your phone** like a normal app (works offline) and can send you **daily reminder notifications** that you write yourself, e.g. "Snack time" at 10:00 or "Smoothie" at 16:00.
+
+No build step and no front-end libraries. The server is plain Python 3; only push notifications need one extra package (`pywebpush`).
+
+## Run
 
 ```bash
-cd tap-o-nha
-python3 serve.py
+cd home-workout
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt   # only needed for push notifications
+.venv/bin/python serve.py
 ```
 
-Terminal sẽ in ra 2 địa chỉ:
+`python3 serve.py` also works without the virtualenv; the app runs normally, only notifications are unavailable.
 
-- **Máy tính:** `http://localhost:8080`
-- **Điện thoại:** `http://<IP-máy-tính>:8080`. Điện thoại phải dùng **cùng mạng Wi-Fi** với máy tính.
+The terminal prints two addresses:
 
-Chỉ dùng trên máy tính thì có thể mở thẳng file `index.html` bằng trình duyệt, không cần chạy server.
+- **This computer:** `http://localhost:8080`
+- **Phone:** `http://<computer-IP>:8080`. The phone must be on the **same Wi-Fi** as the computer.
 
-### Không mở được trên điện thoại?
+If you only use it on the computer, you can also open `index.html` directly in a browser without the server.
 
-- Kiểm tra điện thoại và máy tính cùng một Wi-Fi.
-- Mở tường lửa cho cổng 8080:
+`serve.py` only serves the app's own files (`index.html`, `sw.js`, `manifest.webmanifest`, `css/`, `js/`, `fonts/`, `icons/`). Everything else (source files, `.git/`, directory listings) returns 404.
+
+The reminder API (`/api/...`) is only on the main port. `--public-port 8081` adds a **static-only** copy on `127.0.0.1:8081` with no API; that is the port to expose publicly, so strangers can't edit your reminders or send notifications.
+
+### Can't open it on the phone?
+
+- Check that the phone and computer are on the same Wi-Fi.
+- Open port 8080 in the firewall:
   - Ubuntu: `sudo ufw allow 8080/tcp`
-  - Windows: lần đầu chạy, chọn **Allow access** khi Windows hỏi.
-  - macOS: chọn **Allow** khi hệ thống hỏi về Python.
-- Đổi cổng nếu 8080 đã bị dùng: `python3 serve.py 9000`
+  - Windows: on first run, choose **Allow access** when Windows asks.
+  - macOS: choose **Allow** when asked about Python.
+- Use another port if 8080 is taken: `python3 serve.py 9000`
 
-### Chạy thường trực trên máy Ubuntu luôn bật
+### Run as a service (Linux, systemd user unit)
 
-Nếu có một máy Ubuntu luôn bật, chép thư mục lên đó và tạo service để app tự chạy khi khởi động máy:
+Runs at boot without logging in (requires lingering: `loginctl enable-linger $USER`).
 
 ```ini
-# /etc/systemd/system/tap-o-nha.service
+# ~/.config/systemd/user/home-workout.service
 [Unit]
-Description=Tap o nha web app
-After=network.target
+Description=Home Workout web app
+After=network-online.target
 
 [Service]
-WorkingDirectory=/home/<user>/tap-o-nha
-ExecStart=/usr/bin/python3 /home/<user>/tap-o-nha/serve.py 8080
+WorkingDirectory=%h/Works/home-workout
+ExecStart=%h/Works/home-workout/.venv/bin/python %h/Works/home-workout/serve.py 8080 --public-port 8081
+Environment=PYTHONUNBUFFERED=1
 Restart=always
-User=<user>
+RestartSec=3
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
 ```
 
 ```bash
-sudo systemctl enable --now tap-o-nha
+systemctl --user daemon-reload
+systemctl --user enable --now home-workout
+systemctl --user status home-workout       # status
+journalctl --user -u home-workout -f       # logs
 ```
 
-Mẹo: trên điện thoại, mở địa chỉ app rồi chọn **Thêm vào màn hình chính** để mở nhanh như một ứng dụng.
+### Access from other networks (Tailscale)
 
-## Cách dùng
+- **Inside your tailnet (HTTPS):** `sudo tailscale serve --bg 8080` → `https://<machine>.<tailnet>.ts.net/`
+- **Public internet (Funnel)**, static-only port, mounted on a sub-path so other services on the same port are untouched:
 
-1. Chọn buổi A, B hoặc C (app tự chọn buổi theo ngày hôm nay).
-2. Bấm vào một bài để xem animation, lưu ý kỹ thuật và nút **Xem video hướng dẫn trên YouTube**.
-3. Bấm **Bắt đầu**. Mỗi hiệp: xem animation, tập, chỉnh số lần bằng nút − / + rồi bấm **Xong hiệp**.
-4. App tự đếm giờ nghỉ, kêu bíp 3 giây cuối và rung (Android).
-5. Bài giữ thời gian (plank, hollow body, plank nghiêng): bấm **Bắt đầu giữ**. Plank nghiêng tự đếm 2 bên, có 5 giây đổi bên.
-6. Tập dở mà thoát ra thì tiến độ vẫn được giữ, lần sau mở app sẽ có nút **Tiếp tục**.
+  ```bash
+  sudo tailscale funnel --bg --https=8443 --set-path=/home-workout http://127.0.0.1:8081
+  # remove it again:
+  sudo tailscale funnel --https=8443 --set-path=/home-workout off
+  ```
 
-Trong animation, tay/chân **đậm** là bên gần, **nhạt** là bên xa. Các bài nằm sấp (Y-T-W, Reverse snow angel, Prone lat pulldown) được vẽ **nhìn từ trên xuống**; bóng mờ nghĩa là tay đang nâng khỏi sàn. Nút **0.5×** làm animation chậm lại.
+  The app works on a sub-path because it only uses relative URLs; `index.html` adds the trailing `/` if it is missing.
 
-## Dữ liệu
+## Install on your phone
 
-- Lịch sử và cài đặt lưu trong trình duyệt (`localStorage`). Máy tính và điện thoại lưu **riêng**.
-- **Cài đặt → Tải bản sao lưu / Nhập bản sao lưu** để chuyển lịch sử giữa các thiết bị.
-- Xoá dữ liệu trình duyệt sẽ mất lịch sử, nên thỉnh thoảng hãy tải bản sao lưu.
+Installing needs **HTTPS**, so open the app through the Tailscale address (`https://<machine>.<tailnet>.ts.net/`), not the LAN IP.
 
-## Lưu ý
+- **iPhone (Safari, iOS 16.4+):** Share → **Add to Home Screen**.
+- **Android (Chrome):** Settings → **Install app**, or the browser menu → **Install app**.
 
-- **Giữ màn hình sáng:** trình duyệt chỉ cho phép trên `localhost` hoặc `https`. Khi mở qua IP mạng LAN trên điện thoại, hãy tạm tăng thời gian tự tắt màn hình trong cài đặt điện thoại.
-- **Âm báo trên iPhone:** gạt công tắc im lặng sang bật tiếng thì mới nghe được.
+The installed app keeps working offline (a service worker caches it). It updates itself the next time it is opened online.
 
-## Sửa bài tập
+## Reminders (push notifications)
 
-| File | Nội dung |
+Settings → **Reminders**:
+
+1. **Turn on notifications** for this device (on iPhone this only works in the installed app, opened from the Home Screen).
+2. **Send test** to check it arrives.
+3. **+ Add reminder**: time, title, optional message and the days to repeat on.
+
+Reminders are stored on the server and sent to every device that turned notifications on, so they arrive even when the app is closed. The server checks every 15 seconds and still sends a reminder up to 5 minutes late if it was briefly down. Each reminder keeps the time zone of the device that saved it.
+
+Server data lives outside the project in `~/.local/share/home-workout/` (`state.json` for reminders and subscribed devices, `vapid_private.pem` for the push signing key; override with `HOME_WORKOUT_DATA`). Push services may ask for a contact; set `HOME_WORKOUT_VAPID_SUBJECT=mailto:you@example.com` in the service if you want one.
+
+## How to use
+
+1. Pick session A, B or C (the app preselects one based on today's date).
+2. Tap an exercise to see its animation, technique tips and a **Watch tutorials on YouTube** button.
+3. Tap **Start**. For each set: watch the animation, do the set, adjust the count with − / + and tap **Done set**.
+4. The app counts down the rest, beeps in the last 3 seconds and vibrates (Android).
+5. Timed holds (plank, hollow body, side plank): tap **Start hold**. Side plank times both sides automatically with a 5-second switch.
+6. If you leave mid-workout, your progress is kept and the home screen shows a **Resume** button.
+
+In the animation, **solid** limbs are the near side and **faded** limbs the far side. Face-down exercises (Y-T-W, reverse snow angel, prone lat pulldown) are drawn **from above**; a faded shadow means the arms are lifted off the floor. The **0.5×** button slows the animation down.
+
+## Data
+
+- History and settings are stored in the browser (`localStorage`). Computer and phone keep **separate** copies.
+- **Settings → Download backup / Import backup** moves history between devices.
+- Clearing browser data deletes the history, so download a backup now and then.
+
+## Notes
+
+- **Keep screen on:** browsers only allow this on `localhost` or `https`. When opening via a LAN IP on the phone, temporarily raise the phone's screen timeout (or use the Tailscale HTTPS address).
+- **Sound on iPhone:** flip the silent switch off to hear the beeps.
+
+## Project layout
+
+| File | Contents |
 |---|---|
-| `js/program.js` | Lịch 3 buổi: bài nào, số hiệp, số lần/giây |
-| `js/exercises.js` | Animation (các tư thế chính) và lưu ý kỹ thuật của từng bài |
-| `js/figure.js` | Bộ vẽ hình người que và nội suy chuyển động |
-| `js/app.js` | Giao diện, hẹn giờ, lịch sử |
-| `css/style.css` | Giao diện đen/trắng + xanh chanh `#ceff65` (tự đổi sang nền tối theo cài đặt máy). Màu chỉnh ở `:root` đầu file |
-| `fonts/` | Font Oswald (tiêu đề) và Be Vietnam Pro (nội dung), lưu sẵn để dùng không cần mạng (SIL OFL) |
+| `js/program.js` | The 3 sessions: which exercises, sets, reps/seconds |
+| `js/exercises.js` | Animation key poses and English coaching text for each exercise |
+| `js/locales/en.js` | English UI text (default and fallback) |
+| `js/locales/vi.js` | Vietnamese UI text and exercise translations |
+| `js/figure.js` | Stick-figure renderer and motion interpolation |
+| `js/app.js` | Screens, timers, history, language switching, reminders UI |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Installable app: offline cache, push notifications, icons |
+| `serve.py` | Static file server + reminder API |
+| `reminders.py` | Reminder storage, scheduler and Web Push delivery |
+| `css/style.css` | Black/white + lime `#ceff65` theme (switches to dark mode with the OS). Colours are in `:root` at the top |
+| `fonts/` | Oswald (headings) and Be Vietnam Pro (body), self-hosted so the app works offline (SIL OFL) |
 
-Ví dụ đổi Buổi A từ 3 lên 4 hiệp Bulgarian split squat, trong `js/program.js`:
+Example: change Session A from 3 to 4 sets of Bulgarian split squats in `js/program.js`:
 
 ```js
-r('bulgarian', 4, 8, 15, 'mỗi chân'),
+r('bulgarian', 4, 8, 15, 'perLeg'),
 ```
+
+### Adding or editing text
+
+- UI strings: add the key to `ui` in **both** `js/locales/en.js` and `js/locales/vi.js`, then use `t('key')` in `js/app.js`. Missing keys fall back to English.
+- Exercise text: English lives in `js/exercises.js`; translations go under `exercises.<id>` in the locale file (`alias`, `steps` as `[label, holdLabel]` per step in order, `cues`, `note`, `props`).
+- A new language: copy `js/locales/vi.js` to `js/locales/<code>.js`, translate it, and add a `<script>` tag for it in `index.html` before `js/app.js`.

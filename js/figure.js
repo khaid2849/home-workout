@@ -1,20 +1,20 @@
 /*
- * figure.js — vẽ hình người que bằng SVG và nội suy chuyển động.
+ * figure.js — draws the stick figure in SVG and interpolates its motion.
  *
- * Toạ độ "thế giới": đơn vị tuỳ ý, mặt sàn y = 0, trục y hướng LÊN.
- * Góc tính bằng độ: 0 = sang phải (+x), 90 = lên trên, -90 = xuống dưới.
+ * "World" coordinates: arbitrary units, floor at y = 0, y points UP.
+ * Angles are in degrees: 0 = right (+x), 90 = up, -90 = down.
  *
- * Một tư thế (pose):
- *   hip:   [x, y]          vị trí hông
- *   torso: độ              hướng từ hông lên vai
- *   head:  độ (tuỳ chọn)   hướng cổ → đầu, mặc định = torso
- *   sup:   true            nằm ngửa (mặt hướng lên, mũi chân đảo chiều)
- *   spread: số             độ rộng vai/hông (dùng cho góc nhìn từ trên xuống)
- *   lift:  0..1            bóng đổ khi nâng tay/chân khỏi sàn (góc nhìn từ trên)
- *   a1, a2: tay gần / tay xa;  l1, l2: chân gần / chân xa
- *     { p: [x, y], h: gợi ý hướng khuỷu/gối }  → động học ngược (IK), đầu chi cố định tại p
- *     { a: [gócTrên, gócDưới] }                 → động học thuận (FK), góc tuyệt đối
- *     f: góc bàn chân (chỉ cho chân, tuỳ chọn)
+ * A pose:
+ *   hip:   [x, y]          hip position
+ *   torso: degrees         direction from hip to shoulder
+ *   head:  degrees (opt.)  neck → head direction, defaults to torso
+ *   sup:   true            lying on the back (face up, feet flipped)
+ *   spread: number         shoulder/hip width (used for the top-down view)
+ *   lift:  0..1            shadow when arms/legs are lifted off the floor (top-down view)
+ *   a1, a2: near arm / far arm;  l1, l2: near leg / far leg
+ *     { p: [x, y], h: elbow/knee direction hint }  → inverse kinematics (IK), limb end pinned at p
+ *     { a: [upperAngle, lowerAngle] }             → forward kinematics (FK), absolute angles
+ *     f: foot angle (legs only, optional)
  */
 (function (global) {
   'use strict';
@@ -29,7 +29,7 @@
   const lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
   const angOf = (from, to) => deg(Math.atan2(to[1] - from[1], to[0] - from[0]));
 
-  /** IK 2 đoạn: trả về [khớp giữa, đầu chi] */
+  /** Two-segment IK: returns [middle joint, limb end] */
   function ik(root, target, a, b, hint) {
     const dx = target[0] - root[0];
     const dy = target[1] - root[1];
@@ -49,7 +49,7 @@
     const s1 = (m1[0] - mid[0]) * hv[0] + (m1[1] - mid[1]) * hv[1];
     const s2 = (m2[0] - mid[0]) * hv[0] + (m2[1] - mid[1]) * hv[1];
     const m = s1 >= s2 ? m1 : m2;
-    // đầu chi thật = khớp giữa + b theo hướng tới đích
+    // actual limb end = middle joint + b towards the target
     const e = add(m, dir(angOf(m, end)), b);
     return [m, e];
   }
@@ -61,9 +61,9 @@
   }
 
   /**
-   * Chuẩn hoá: tư thế có thể khai báo theo điểm tựa thay vì hông
-   *   body: { ankle:[x,y], ang }  → thân + chân thẳng một đường từ cổ chân (chống đẩy, plank)
-   *   sh:   [x,y] + torso          → vai cố định trên sàn (nâng hông khi nằm ngửa)
+   * Normalise: a pose may be declared from a support point instead of the hip
+   *   body: { ankle:[x,y], ang }  → body + legs in one straight line from the ankle (push-up, plank)
+   *   sh:   [x,y] + torso          → shoulders fixed on the floor (hip raises lying on the back)
    */
   function norm(pose) {
     if (pose.body) {
@@ -74,7 +74,7 @@
     return pose;
   }
 
-  /** Giải tư thế → toạ độ các khớp */
+  /** Solve a pose → joint coordinates */
   function solve(pose) {
     pose = norm(pose);
     const hip = pose.hip;
@@ -107,7 +107,7 @@
     };
   }
 
-  /** chuyển chi về dạng IK (điểm đích) để nội suy được giữa 2 kiểu */
+  /** convert a limb to IK form (target point) so the two forms can be interpolated */
   function limbAsPoint(root, spec, a, b) {
     if (spec.p) return spec;
     const m = add(root, dir(spec.a[0]), a);
@@ -176,8 +176,8 @@
   const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
 
   /**
-   * Timeline: mảng bước { pose, move: giây để tới tư thế này, hold: giây giữ, label }
-   * Bước đầu tiên là tư thế xuất phát (move bỏ qua). Lặp vòng: bước cuối → bước đầu.
+   * Timeline: array of steps { pose, move: seconds to reach this pose, hold: seconds to hold, label }
+   * The first step is the starting pose (its move is ignored). Loops: last step → first step.
    */
   function timelineDuration(steps) {
     return steps.reduce((s, st, i) => s + (i === 0 ? 0 : st.move || 0) + (st.hold || 0), 0) + (steps[0].move || 0.8);
@@ -186,7 +186,7 @@
   function sample(steps, time) {
     const total = timelineDuration(steps);
     let t = ((time % total) + total) % total;
-    // giữ tư thế đầu
+    // hold the first pose
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i];
       if (i > 0) {
@@ -205,7 +205,7 @@
     return { pose: lerpPose(last.pose, steps[0].pose, ease(Math.min(1, t / back))), label: steps[0].label || '', phase: 0 };
   }
 
-  /* ------------------------------ Vẽ SVG ------------------------------ */
+  /* ------------------------------ SVG drawing ------------------------------ */
   const NS = 'http://www.w3.org/2000/svg';
   function el(name, attrs, parent) {
     const e = document.createElementNS(NS, name);
@@ -216,7 +216,7 @@
 
   class FigureView {
     /**
-     * @param {SVGElement|HTMLElement} host phần tử chứa
+     * @param {SVGElement|HTMLElement} host container element
      * @param {object} opts { view: {x,y,w,h} }
      */
     constructor(host, opts = {}) {
@@ -240,7 +240,7 @@
       this.svg.innerHTML = '';
       this.svg.classList.toggle('same-color', !!ex.sameColor);
       const g = el('g', {}, this.svg);
-      // nền
+      // background
       if (ex.view === 'top') {
         el('rect', { x: vb[0] + 45, y: -(vb[1] + vb[3]) + 4, width: vb[2] - 90, height: vb[3] - 8, rx: 10, class: 'mat' }, g);
       } else {
@@ -258,7 +258,7 @@
 
     _drawProp(p, g) {
       if (p.type === 'box') {
-        // box: x, w, h (mặt trên ở y = h)
+        // box: x, w, h (top face at y = h)
         el('rect', { x: p.x, y: -p.h, width: p.w, height: p.h, rx: 3, class: 'prop' }, g);
         if (p.label) {
           const t = el('text', { x: p.x + p.w / 2, y: -p.h / 2 + 4, class: 'prop-label', 'text-anchor': 'middle' }, g);
@@ -298,7 +298,7 @@
       } else {
         this.shadow.style.display = 'none';
       }
-      // vật gắn theo khớp (ví dụ tất trượt dưới gót)
+      // items attached to a joint (e.g. socks sliding under the heels)
       this.attach.innerHTML = '';
       (this.ex.attach || []).forEach((a) => {
         const p = a.joint === 'l1' ? j.l1.end : j.l2.end;
@@ -341,7 +341,7 @@
 
     pause() { this.playing = false; if (this._raf) cancelAnimationFrame(this._raf); }
 
-    /** đặt đúng 1 thời điểm (dùng cho ảnh tĩnh) */
+    /** jump to one moment in time (used for still thumbnails) */
     seek(t) { this.time = t; this.render(); }
 
     destroy() { this.pause(); this.svg.remove(); }

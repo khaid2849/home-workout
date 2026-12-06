@@ -1,8 +1,11 @@
 /*
- * program.js — lịch tập 3 buổi/tuần (khớp với bảng "Chi tiết").
- * type: 'reps' (min–max lần) | 'amrap' (gần kiệt sức) | 'time' (min–max giây)
- * side: ghi chú "mỗi chân / mỗi bên / mỗi tay / mỗi chữ"; perSide: true → bài giữ thời gian làm 2 bên
- * part: 'main' (bài chính) | 'core' (bụng) → quyết định thời gian nghỉ mặc định
+ * program.js — the 3-sessions-per-week training plan.
+ * type: 'reps' (min–max reps) | 'amrap' (close to failure) | 'time' (min–max seconds)
+ * side: translation key for a per-side note (see `sides` in js/locales/*.js);
+ *       perSide: true → a timed hold done on both sides
+ * part: 'main' | 'core' → decides the default rest time
+ * title: translation key (see `sessionTitles` in js/locales/*.js)
+ * weekday: 0 = Sunday … 6 = Saturday
  */
 (function (global) {
   'use strict';
@@ -12,19 +15,19 @@
 
   global.PROGRAM = {
     A: {
-      key: 'A', weekday: 1, day: 'Thứ 2', title: 'Toàn thân',
+      key: 'A', weekday: 1, title: 'fullBody',
       items: [
-        r('bulgarian', 3, 8, 15, 'mỗi chân'),
+        r('bulgarian', 3, 8, 15, 'perLeg'),
         r('pushup', 4, 8, 20),
-        r('ytw', 3, 8, 10, 'mỗi chữ'),
+        r('ytw', 3, 8, 10, 'perLetter'),
         r('pike', 3, 6, 12),
         r('reverse_crunch', 3, 12, 15, '', 'core'),
-        r('deadbug', 3, 8, 10, 'mỗi bên', 'core'),
+        r('deadbug', 3, 8, 10, 'perSide', 'core'),
         t('plank', 3, 45, 60, ''),
       ],
     },
     B: {
-      key: 'B', weekday: 4, day: 'Thứ 5', title: 'Thân trên',
+      key: 'B', weekday: 4, title: 'upperBody',
       items: [
         r('decline', 4, 8, 15),
         r('lat_pulldown', 4, 12, 15),
@@ -33,30 +36,31 @@
         r('snow_angel', 3, 10, 12),
         amrap('diamond', 2),
         r('crunch', 3, 12, 15, '', 'core'),
-        r('bicycle', 3, 12, 12, 'mỗi bên', 'core'),
-        t('side_plank', 3, 30, 45, 'mỗi bên', 'core', true),
+        r('bicycle', 3, 12, 12, 'perSide', 'core'),
+        t('side_plank', 3, 30, 45, 'perSide', 'core', true),
       ],
     },
     C: {
-      key: 'C', weekday: 6, day: 'Thứ 7', title: 'Toàn thân',
+      key: 'C', weekday: 6, title: 'fullBody',
       items: [
         r('hamstring_curl', 3, 8, 12),
         r('tempo_squat', 3, 12, 15),
         amrap('pushup', 3),
         r('lat_pulldown', 3, 12, 15),
-        r('glute_bridge', 3, 12, 15, 'mỗi chân'),
+        r('glute_bridge', 3, 12, 15, 'perLeg'),
         t('hollow', 3, 20, 40, ''),
         r('leg_raise', 3, 10, 15, '', 'core'),
-        r('mountain', 3, 10, 10, 'mỗi bên', 'core'),
+        r('mountain', 3, 10, 10, 'perSide', 'core'),
       ],
     },
   };
 
-  // Lịch các ngày còn lại trong tuần (để hiển thị "Hôm nay")
+  // What happens on the other days of the week (shown as "Today" on the home screen).
+  // Values are translation keys (see `weekNotes` in js/locales/*.js).
   global.WEEK_NOTES = {
-    0: 'Chủ nhật: Pickleball 9h–11h',
-    2: 'Thứ 3: Pickleball 19h–21h',
-    3: 'Thứ 4: Đá bóng 19h–20h30',
-    5: 'Thứ 6: Nghỉ hoàn toàn',
+    0: 'pickleballMorning',
+    2: 'pickleballEvening',
+    3: 'football',
+    5: 'restDay',
   };
 })(window);
